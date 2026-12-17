@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Chapter Time Tracker</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-hover: #1f2630;
+      --border: #30363d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-soft: rgba(88, 166, 255, 0.14);
+      --green: #3fb950;
+      --green-soft: rgba(63, 185, 80, 0.15);
+      --amber: #d29922;
+      --amber-soft: rgba(210, 153, 34, 0.15);
+      --red: #f85149;
+      --red-soft: rgba(248, 81, 73, 0.15);
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 48px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 16px;
+    }
+
+    header {
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    button {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+    }
+
+    button:hover {
+      background: var(--surface-hover);
+      border-color: #484f58;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #0d1117;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    button.primary:hover {
+      background: #79b8ff;
+    }
+
+    button.success {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: rgba(63, 185, 80, 0.35);
+    }
+
+    button.success:hover {
+      background: rgba(63, 185, 80, 0.25);
+    }
+
+    button.warning {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: rgba(210, 153, 34, 0.35);
+    }
+
+    button.warning:hover {
+      background: rgba(210, 153, 34, 0.25);
+    }
+
+    button.danger {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: rgba(248, 81, 73, 0.35);
+    }
+
+    button.danger:hover {
+      background: rgba(248, 81, 73, 0.25);
+    }
+
+    button.sm {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      background: var(--surface);
+      padding: 5px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .tab {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 9px 12px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .tab.active {
+      background: var(--bg);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+
+    .badge-count {
+      background: var(--surface-hover);
+      color: var(--text-muted);
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      margin-left: 4px;
+    }
+
+    .tab.active .badge-count {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    /* New Entry Form & Subject Tag Bar */
+    .new-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tag-section-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .subject-tags-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .subject-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--bg);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .subject-chip:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .subject-chip.selected {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .subject-chip.add-tag-btn {
+      border-style: dashed;
+      color: var(--accent);
+    }
+
+    .add-tag-inline {
+      display: none;
+      gap: 8px;
+      margin-top: 8px;
+      align-items: center;
+    }
+
+    .add-tag-inline.open {
+      display: flex;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 64px;
+    }
+
+    /* Active Chapter Cards */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .card.running {
+      border-left: 3px solid var(--green);
+    }
+
+    .card.paused {
+      border-left: 3px solid var(--amber);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .subject-pill {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+
+    .card-title {
+      font-size: 1.08rem;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .status-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .status-pill.RUNNING {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .status-pill.PAUSED {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .timer-display {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.95rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      text-align: center;
+      color: var(--text);
+    }
+
+    .timer-labels {
+      display: flex;
+      justify-content: center;
+      gap: 28px;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 4px;
+    }
+
+    .meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .note-preview {
+      font-size: 0.84rem;
+      color: #c9d1d9;
+      background: rgba(13, 17, 23, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      white-space: pre-wrap;
+      max-height: 76px;
+      overflow: hidden;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .card-actions button {
+      flex: 1;
+    }
+
+    /* Compact History List */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .history-row:hover {
+      background: var(--surface-hover);
+      border-color: #484f58;
+    }
+
+    .history-row-main {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .history-line-1 {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .history-line-1 .subject-tag-text {
+      color: var(--accent);
+    }
+
+    .history-line-2 {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .history-line-3 {
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--green);
+      margin-top: 1px;
+    }
+
+    .history-line-4 {
+      font-size: 0.83rem;
+      color: #c9d1d9;
+      margin-top: 3px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .history-line-4 strong {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .history-details-btn {
+      flex-shrink: 0;
+      align-self: center;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 650px) {
+      .filter-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Analytics */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-family: var(--mono);
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .stat-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .section-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .section-box h3 {
+      font-size: 1rem;
+      margin-bottom: 14px;
+    }
+
+    .bar-row {
+      margin-bottom: 12px;
+    }
+
+    .bar-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    .notice-banner {
+      background: var(--amber-soft);
+      border: 1px solid rgba(210, 153, 34, 0.35);
+      color: #f0c674;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.83rem;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(1, 4, 9, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 520px;
+      width: 100%;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-header h2 {
+      font-size: 1.15rem;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .manage-tags-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .manage-tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.82rem;
+    }
+
+    .manage-tag-pill span.remove-x {
+      color: var(--red);
+      cursor: pointer;
+      font-weight: 700;
+      padding: 0 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Chapter Time Tracker</h1>
+        <p>Calendar elapsed duration &amp; permanent completion log</p>
+      </div>
+    </header>
+
+    <div id="storageNotice" class="notice-banner">
+      Note: You opened this page in an in-app preview viewer where persistent browser storage is disabled. Open this file directly in Chrome/Safari/Edge to save timers across restarts.
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab active" data-tab="active" onclick="switchTab('active')">
+        Active <span class="badge-count" id="activeCount">0</span>
+      </button>
+      <button type="button" class="tab" data-tab="history" onclick="switchTab('history')">
+        History <span class="badge-count" id="historyCount">0</span>
+      </button>
+      <button type="button" class="tab" data-tab="analytics" onclick="switchTab('analytics')">
+        Analytics
+      </button>
+    </div>
+
+    <!-- ACTIVE TAB -->
+    <section id="view-active" class="view active">
+      <div class="new-card">
+        <div>
+          <div class="tag-section-label">
+            <span>1. Choose Subject Tag</span>
+            <button type="button" class="sm" style="padding:3px 8px; font-size:0.74rem;" onclick="openTagManager()">Manage Tags</button>
+          </div>
+          <div id="subjectTagsWrap" class="subject-tags-wrap"></div>
+          <div id="addTagInline" class="add-tag-inline">
+            <input type="text" id="newTagInput" placeholder="New subject name (e.g., Chemistry)" onkeydown="if(event.key==='Enter'){event.preventDefault();saveNewTag();}" />
+            <button type="button" class="primary sm" onclick="saveNewTag()">Add Tag</button>
+            <button type="button" class="sm" onclick="toggleAddTag(false)">Cancel</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="tag-section-label"><span>2. Chapter Details</span></div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+            <input type="text" id="newTitle" placeholder="Chapter or activity name (e.g., Mechanics)" style="flex:1; min-width:220px;" onkeydown="if(event.key==='Enter'){event.preventDefault();createEntry();}" />
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <input type="text" id="newNote" placeholder="Optional initial note..." style="flex:1; min-width:220px;" onkeydown="if(event.key==='Enter'){event.preventDefault();createEntry();}" />
+            <button type="button" class="primary" onclick="createEntry()">+ Start Chapter Timer</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="activeList" class="cards-grid"></div>
+    </section>
+
+    <!-- HISTORY TAB -->
+    <section id="view-history" class="view">
+      <div class="filter-bar">
+        <input type="text" id="searchInput" placeholder="Search completed chapters or notes..." oninput="renderHistory()" />
+        <select id="subjectFilter" onchange="renderHistory()">
+          <option value="ALL">All Subjects</option>
+        </select>
+        <select id="sortFilter" onchange="renderHistory()">
+          <option value="NEWEST">Completed: Newest First</option>
+          <option value="OLDEST">Completed: Oldest First</option>
+          <option value="LONGEST">Duration: Longest First</option>
+          <option value="SHORTEST">Duration: Shortest First</option>
+        </select>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+    <!-- ANALYTICS TAB -->
+    <section id="view-analytics" class="view">
+      <div id="analyticsContent"></div>
+    </section>
+  </div>
+
+  <!-- COMPLETION OPTIONAL NOTES PROMPT -->
+  <div class="modal-backdrop" id="completeNoteModal" onclick="if(event.target===this) skipCompleteNote()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Chapter Completed!</h2>
+        <button type="button" class="sm" onclick="skipCompleteNote()">Skip</button>
+      </div>
+      <input type="hidden" id="completeNoteId" />
+      <div id="completeSummary" class="meta" style="background:var(--bg); padding:12px; border-radius:8px; border:1px solid var(--border); margin-bottom:14px;"></div>
+      <div class="field">
+        <label>Optional Completion Notes (shown in History)</label>
+        <textarea id="completeNoteInput" rows="5" placeholder="Add final notes, key takeaways, weak areas, or revision reminders..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" onclick="skipCompleteNote()">Skip</button>
+        <button type="button" class="primary" onclick="saveCompleteNote()">Save &amp; View History</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DETAIL / EDIT MODAL -->
+  <div class="modal-backdrop" id="editModal" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Additional Details</h2>
+        <button type="button" class="sm" onclick="closeModal()">Close</button>
+      </div>
+      <input type="hidden" id="editId" />
+      <div class="field">
+        <label>Chapter Title</label>
+        <input type="text" id="editTitle" />
+      </div>
+      <div class="field">
+        <label>Subject</label>
+        <select id="editSubjectSelect"></select>
+      </div>
+      <div class="field">
+        <label>Timeline &amp; Exact Duration</label>
+        <div id="editMeta" class="meta" style="background:var(--bg); padding:12px; border-radius:8px; border:1px solid var(--border);"></div>
+      </div>
+      <div class="field">
+        <label>Notes</label>
+        <textarea id="editNotes" rows="5" placeholder="Add study notes, key takeaways, or blockers..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="danger sm" onclick="deleteEntry()" style="margin-right:auto;">Delete Entry</button>
+        <button type="button" onclick="closeModal()">Cancel</button>
+        <button type="button" class="primary" onclick="saveModal()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MANAGE SUBJECT TAGS MODAL -->
+  <div class="modal-backdrop" id="tagModal" onclick="if(event.target===this) closeTagManager()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Manage Subject Tags</h2>
+        <button type="button" class="sm" onclick="closeTagManager()">Close</button>
+      </div>
+      <div class="field">
+        <label>Add a new subject tag</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="modalNewTagInput" placeholder="e.g., Organic Chemistry" onkeydown="if(event.key==='Enter'){event.preventDefault();addTagFromModal();}" />
+          <button type="button" class="primary sm" onclick="addTagFromModal()">Add</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Saved Subject Tags (click × to remove)</label>
+        <div id="manageTagsList" class="manage-tags-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "chapter_time_tracker_v1";
+    const TAGS_KEY = "chapter_time_tracker_tags_v1";
+    const DEFAULT_TAGS = ["Physics", "Maths"];
+
+    let storageAvailable = true;
+    let entries = loadEntries();
+    let subjectTags = loadTags();
+    let selectedTag = subjectTags[0] || "Physics";
+    let currentTab = "active";
+
+    function checkStorage() {
+      try {
+        const testKey = "__test_storage__";
+        localStorage.setItem(testKey, "1");
+        localStorage.removeItem(testKey);
+        return true;
+      } catch (e) {
+        storageAvailable = false;
+        const notice = document.getElementById("storageNotice");
+        if (notice) notice.style.display = "block";
+        return false;
+      }
+    }
+
+    function loadEntries() {
+      if (!checkStorage()) return [];
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function loadTags() {
+      let saved = [];
+      if (storageAvailable) {
+        try {
+          const raw = localStorage.getItem(TAGS_KEY);
+          if (raw) saved = JSON.parse(raw);
+        } catch (e) {
+          saved = [];
+        }
+      }
+      const combined = new Set([...DEFAULT_TAGS, ...saved]);
+      entries.forEach((e) => {
+        if (e.subject) combined.add(e.subject);
+      });
+      return Array.from(combined);
+    }
+
+    function saveEntries() {
+      if (storageAvailable) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+        } catch (e) {
+          console.error("Storage save failed:", e);
+        }
+      }
+      updateCounts();
+      updateSubjectFilter();
+    }
+
+    function saveTags() {
+      if (storageAvailable) {
+        try {
+          localStorage.setItem(TAGS_KEY, JSON.stringify(subjectTags));
+        } catch (e) {
+          console.error("Tag save failed:", e);
+        }
+      }
+      renderSubjectTags();
+      updateSubjectFilter();
+    }
+
+    function selectSubjectTag(tag) {
+      selectedTag = tag;
+      renderSubjectTags();
+    }
+
+    function toggleAddTag(show) {
+      const box = document.getElementById("addTagInline");
+      const input = document.getElementById("newTagInput");
+      if (show) {
+        box.classList.add("open");
+        input.value = "";
+        input.focus();
+      } else {
+        box.classList.remove("open");
+      }
+    }
+
+    function saveNewTag() {
+      const input = document.getElementById("newTagInput");
+      const val = input.value.trim();
+      if (!val) return;
+      const existing = subjectTags.find((t) => t.toLowerCase() === val.toLowerCase());
+      if (existing) {
+        selectedTag = existing;
+      } else {
+        subjectTags.push(val);
+        selectedTag = val;
+      }
+      toggleAddTag(false);
+      saveTags();
+    }
+
+    function openTagManager() {
+      renderManageTagsList();
+      document.getElementById("tagModal").classList.add("open");
+    }
+
+    function closeTagManager() {
+      document.getElementById("tagModal").classList.remove("open");
+    }
+
+    function addTagFromModal() {
+      const input = document.getElementById("modalNewTagInput");
+      const val = input.value.trim();
+      if (!val) return;
+      const existing = subjectTags.find((t) => t.toLowerCase() === val.toLowerCase());
+      if (!existing) {
+        subjectTags.push(val);
+        selectedTag = val;
+        saveTags();
+      }
+      input.value = "";
+      renderManageTagsList();
+    }
+
+    function removeTag(tag) {
+      if (subjectTags.length <= 1) return;
+      subjectTags = subjectTags.filter((t) => t !== tag);
+      if (selectedTag === tag) {
+        selectedTag = subjectTags[0];
+      }
+      saveTags();
+      renderManageTagsList();
+    }
+
+    function renderManageTagsList() {
+      const container = document.getElementById("manageTagsList");
+      container.innerHTML = subjectTags.map((tag) => `
+        <div class="manage-tag-pill">
+          <span>${escapeHtml(tag)}</span>
+          ${subjectTags.length > 1 ? `<span class="remove-x" title="Remove tag" onclick="removeTag('${escapeHtml(tag).replace(/'/g, "\\'")}')">&times;</span>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function renderSubjectTags() {
+      const container = document.getElementById("subjectTagsWrap");
+      if (!subjectTags.includes(selectedTag) && subjectTags.length > 0) {
+        selectedTag = subjectTags[0];
+      }
+      const chipsHtml = subjectTags.map((tag) => {
+        const isSelected = tag === selectedTag;
+        return `<button type="button" class="subject-chip ${isSelected ? "selected" : ""}" onclick="selectSubjectTag('${escapeHtml(tag).replace(/'/g, "\\'")}')">${escapeHtml(tag)}</button>`;
+      }).join("");
+
+      container.innerHTML = chipsHtml + `<button type="button" class="subject-chip add-tag-btn" onclick="toggleAddTag(true)">+ New Subject</button>`;
+    }
+
+    function getElapsedMs(entry, nowMs = Date.now()) {
+      if (entry.status === "COMPLETED") {
+        return entry.finalElapsedMs ?? entry.accumulatedMs ?? 0;
+      }
+      const base = entry.accumulatedMs ?? 0;
+      if (entry.status === "RUNNING" && entry.lastResumedAt) {
+        return base + Math.max(0, nowMs - entry.lastResumedAt);
+      }
+      return base;
+    }
+
+    function formatDDHHMMSS(ms) {
+      const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${pad(days)}:${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+    }
+
+    function formatDDHHMM(ms) {
+      const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${pad(days)}:${pad(hours)}:${pad(minutes)}`;
+    }
+
+    function formatDaysHrsMins(ms) {
+      const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      return `${days} days: ${hours} hrs: ${minutes} mins`;
+    }
+
+    function formatHumanDuration(ms) {
+      const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const parts = [];
+      if (days > 0) parts.push(`${days}d`);
+      if (hours > 0 || days > 0) parts.push(`${hours}h`);
+      parts.push(`${minutes}m`);
+      return parts.join(" ");
+    }
+
+    function formatDateOnly(ts) {
+      if (!ts) return "—";
+      return new Date(ts).toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric"
+      });
+    }
+
+    function formatDateTime(ts) {
+      if (!ts) return "—";
+      return new Date(ts).toLocaleString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function createEntry() {
+      const titleEl = document.getElementById("newTitle");
+      const noteEl = document.getElementById("newNote");
+
+      const title = titleEl.value.trim();
+      if (!title) {
+        titleEl.focus();
+        return;
+      }
+
+      const subject = selectedTag || subjectTags[0] || "General";
+      const notes = noteEl.value.trim();
+      const now = Date.now();
+
+      entries.unshift({
+        id: "ch_" + now + "_" + Math.random().toString(36).slice(2, 7),
+        title,
+        subject,
+        status: "RUNNING",
+        startedAt: now,
+        lastResumedAt: now,
+        completedAt: null,
+        accumulatedMs: 0,
+        finalElapsedMs: null,
+        notes
+      });
+
+      titleEl.value = "";
+      noteEl.value = "";
+      saveEntries();
+      if (currentTab !== "active") {
+        switchTab("active");
+      } else {
+        renderAll();
+      }
+    }
+
+    function togglePauseResume(id) {
+      const entry = entries.find((item) => item.id === id);
+      if (!entry || entry.status === "COMPLETED") return;
+
+      const now = Date.now();
+      if (entry.status === "RUNNING") {
+        entry.accumulatedMs = getElapsedMs(entry, now);
+        entry.lastResumedAt = null;
+        entry.status = "PAUSED";
+      } else if (entry.status === "PAUSED") {
+        entry.lastResumedAt = now;
+        entry.status = "RUNNING";
+      }
+
+      saveEntries();
+      renderAll();
+    }
+
+    function completeEntry(id) {
+      const entry = entries.find((item) => item.id === id);
+      if (!entry || entry.status === "COMPLETED") return;
+
+      const now = Date.now();
+      const finalMs = getElapsedMs(entry, now);
+      entry.accumulatedMs = finalMs;
+      entry.finalElapsedMs = finalMs;
+      entry.lastResumedAt = null;
+      entry.completedAt = now;
+      entry.status = "COMPLETED";
+
+      saveEntries();
+      renderAll();
+      openCompleteNoteModal(entry);
+    }
+
+    function openCompleteNoteModal(entry) {
+      document.getElementById("completeNoteId").value = entry.id;
+      document.getElementById("completeSummary").innerHTML = `
+        <div><strong>Subject:</strong> ${escapeHtml(entry.subject)}</div>
+        <div><strong>Chapter:</strong> ${escapeHtml(entry.title)}</div>
+        <div><strong>Time Taken:</strong> ${formatDaysHrsMins(entry.finalElapsedMs)}</div>
+      `;
+      const textarea = document.getElementById("completeNoteInput");
+      textarea.value = entry.notes || "";
+      document.getElementById("completeNoteModal").classList.add("open");
+      setTimeout(() => textarea.focus(), 50);
+    }
+
+    function closeCompleteNoteModal() {
+      document.getElementById("completeNoteModal").classList.remove("open");
+    }
+
+    function saveCompleteNote() {
+      const id = document.getElementById("completeNoteId").value;
+      const entry = entries.find((item) => item.id === id);
+      if (entry) {
+        entry.notes = document.getElementById("completeNoteInput").value.trim();
+        saveEntries();
+      }
+      closeCompleteNoteModal();
+      switchTab("history");
+    }
+
+    function skipCompleteNote() {
+      closeCompleteNoteModal();
+      switchTab("history");
+    }
+
+    function openModal(id) {
+      const entry = entries.find((item) => item.id === id);
+      if (!entry) return;
+
+      document.getElementById("editId").value = entry.id;
+      document.getElementById("editTitle").value = entry.title;
+
+      const selectEl = document.getElementById("editSubjectSelect");
+      const allOptions = Array.from(new Set([...subjectTags, entry.subject]));
+      selectEl.innerHTML = allOptions
+        .map((s) => `<option value="${escapeHtml(s)}" ${s === entry.subject ? "selected" : ""}>${escapeHtml(s)}</option>`)
+        .join("");
+
+      document.getElementById("editNotes").value = entry.notes || "";
+
+      const elapsedMs = getElapsedMs(entry);
+      let metaHtml = `<div><strong>Status:</strong> ${entry.status}</div>`;
+      metaHtml += `<div><strong>Started:</strong> ${formatDateTime(entry.startedAt)}</div>`;
+      if (entry.status === "COMPLETED") {
+        metaHtml += `<div><strong>Completed:</strong> ${formatDateTime(entry.completedAt)}</div>`;
+        metaHtml += `<div><strong>Total Time Taken:</strong> ${formatDaysHrsMins(elapsedMs)} (${formatDDHHMMSS(elapsedMs)})</div>`;
+      } else {
+        metaHtml += `<div><strong>Current Elapsed:</strong> ${formatDDHHMMSS(elapsedMs)}</div>`;
+      }
+      document.getElementById("editMeta").innerHTML = metaHtml;
+      document.getElementById("editModal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("editModal").classList.remove("open");
+    }
+
+    function saveModal() {
+      const id = document.getElementById("editId").value;
+      const entry = entries.find((item) => item.id === id);
+      if (!entry) return;
+
+      const newTitle = document.getElementById("editTitle").value.trim();
+      if (newTitle) entry.title = newTitle;
+      entry.subject = document.getElementById("editSubjectSelect").value || entry.subject;
+      entry.notes = document.getElementById("editNotes").value.trim();
+
+      saveEntries();
+      closeModal();
+      renderAll();
+    }
+
+    function deleteEntry() {
+      const id = document.getElementById("editId").value;
+      entries = entries.filter((item) => item.id !== id);
+      saveEntries();
+      closeModal();
+      renderAll();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll(".tab").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      document.querySelectorAll(".view").forEach((view) => {
+        view.classList.toggle("active", view.id === "view-" + tab);
+      });
+      renderAll();
+    }
+
+    function updateCounts() {
+      const active = entries.filter((e) => e.status !== "COMPLETED").length;
+      const completed = entries.filter((e) => e.status === "COMPLETED").length;
+      document.getElementById("activeCount").textContent = active;
+      document.getElementById("historyCount").textContent = completed;
+    }
+
+    function updateSubjectFilter() {
+      const subjects = Array.from(new Set([...subjectTags, ...entries.map((e) => e.subject).filter(Boolean)])).sort();
+      const filterEl = document.getElementById("subjectFilter");
+      const currentVal = filterEl.value;
+      filterEl.innerHTML = `<option value="ALL">All Subjects</option>` +
+        subjects.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+      if (subjects.includes(currentVal)) {
+        filterEl.value = currentVal;
+      }
+    }
+
+    function renderActive() {
+      const container = document.getElementById("activeList");
+      const activeEntries = entries.filter((e) => e.status !== "COMPLETED");
+
+      if (activeEntries.length === 0) {
+        container.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+          No active chapters right now. Pick a subject tag above and enter a chapter name to start tracking.
+        </div>`;
+        return;
+      }
+
+      const now = Date.now();
+      container.innerHTML = activeEntries.map((entry) => {
+        const isRunning = entry.status === "RUNNING";
+        const elapsedStr = formatDDHHMMSS(getElapsedMs(entry, now));
+        return `
+          <div class="card ${isRunning ? "running" : "paused"}">
+            <div>
+              <div class="card-top">
+                <div>
+                  <span class="subject-pill">${escapeHtml(entry.subject)}</span>
+                  <div class="card-title">${escapeHtml(entry.title)}</div>
+                </div>
+                <span class="status-pill ${entry.status}">${entry.status}</span>
+              </div>
+
+              <div style="margin:14px 0 10px;">
+                <div class="timer-display" data-timer-id="${entry.id}">${elapsedStr}</div>
+                <div class="timer-labels">
+                  <span>Days</span><span>Hrs</span><span>Min</span><span>Sec</span>
+                </div>
+              </div>
+
+              <div class="meta">
+                <span>Started: ${formatDateTime(entry.startedAt)}</span>
+              </div>
+
+              ${entry.notes ? `<div class="note-preview" style="margin-top:10px;">${escapeHtml(entry.notes)}</div>` : ""}
+            </div>
+
+            <div class="card-actions">
+              <button type="button" class="${isRunning ? "warning" : "success"}" onclick="togglePauseResume('${entry.id}')">
+                ${isRunning ? "Pause" : "Resume"}
+              </button>
+              <button type="button" class="primary" onclick="completeEntry('${entry.id}')">Complete</button>
+              <button type="button" onclick="openModal('${entry.id}')">Notes / Edit</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderHistory() {
+      const container = document.getElementById("historyList");
+      const query = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+      const subject = document.getElementById("subjectFilter").value;
+      const sortBy = document.getElementById("sortFilter").value;
+
+      let completed = entries.filter((e) => e.status === "COMPLETED");
+
+      if (subject !== "ALL") {
+        completed = completed.filter((e) => e.subject === subject);
+      }
+
+      if (query) {
+        completed = completed.filter(
+          (e) =>
+            e.title.toLowerCase().includes(query) ||
+            e.subject.toLowerCase().includes(query) ||
+            (e.notes && e.notes.toLowerCase().includes(query))
+        );
+      }
+
+      completed.sort((a, b) => {
+        if (sortBy === "OLDEST") return (a.completedAt || 0) - (b.completedAt || 0);
+        if (sortBy === "LONGEST") return (b.finalElapsedMs || 0) - (a.finalElapsedMs || 0);
+        if (sortBy === "SHORTEST") return (a.finalElapsedMs || 0) - (b.finalElapsedMs || 0);
+        return (b.completedAt || 0) - (a.completedAt || 0);
+      });
+
+      if (completed.length === 0) {
+        container.innerHTML = `<div class="empty-state">
+          No completed chapters match your current filter.
+        </div>`;
+        return;
+      }
+
+      container.innerHTML = completed.map((entry) => {
+        const finalMs = entry.finalElapsedMs ?? 0;
+        const hasNotes = entry.notes && entry.notes.trim().length > 0;
+        return `
+          <div class="history-row" onclick="openModal('${entry.id}')">
+            <div class="history-row-main">
+              <div class="history-line-1"><span class="subject-tag-text">${escapeHtml(entry.subject)}</span> - ${escapeHtml(entry.title)}</div>
+              <div class="history-line-2">${formatDateOnly(entry.completedAt)}</div>
+              <div class="history-line-3">${formatDaysHrsMins(finalMs)}</div>
+              ${hasNotes ? `<div class="history-line-4"><strong>Notes:</strong> ${escapeHtml(entry.notes)}</div>` : ""}
+            </div>
+            <button type="button" class="history-details-btn" onclick="event.stopPropagation(); openModal('${entry.id}')">Details</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAnalytics() {
+      const container = document.getElementById("analyticsContent");
+      const completed = entries.filter((e) => e.status === "COMPLETED");
+
+      if (completed.length === 0) {
+        container.innerHTML = `<div class="empty-state">
+          Complete at least one chapter to unlock completion statistics and subject comparisons.
+        </div>`;
+        return;
+      }
+
+      const durations = completed.map((e) => e.finalElapsedMs || 0);
+      const totalMs = durations.reduce((acc, v) => acc + v, 0);
+      const avgMs = totalMs / completed.length;
+
+      let longest = completed[0];
+      let shortest = completed[0];
+      for (const item of completed) {
+        if ((item.finalElapsedMs || 0) > (longest.finalElapsedMs || 0)) longest = item;
+        if ((item.finalElapsedMs || 0) < (shortest.finalElapsedMs || 0)) shortest = item;
+      }
+
+      const bySubject = {};
+      for (const item of completed) {
+        const sub = item.subject || "General";
+        if (!bySubject[sub]) bySubject[sub] = { count: 0, totalMs: 0 };
+        bySubject[sub].count += 1;
+        bySubject[sub].totalMs += item.finalElapsedMs || 0;
+      }
+
+      const subjectList = Object.entries(bySubject)
+        .map(([name, data]) => ({
+          name,
+          count: data.count,
+          totalMs: data.totalMs,
+          avgMs: data.totalMs / data.count
+        }))
+        .sort((a, b) => b.totalMs - a.totalMs);
+
+      const maxSubjectMs = Math.max(...subjectList.map((s) => s.totalMs), 1);
+      const sortedChapters = [...completed].sort((a, b) => (b.finalElapsedMs || 0) - (a.finalElapsedMs || 0));
+      const maxChapterMs = Math.max(...sortedChapters.map((c) => c.finalElapsedMs || 0), 1);
+
+      container.innerHTML = `
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Completed Chapters</div>
+            <div class="stat-value">${completed.length}</div>
+            <div class="stat-sub">${entries.length - completed.length} currently active</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Average Time / Chapter</div>
+            <div class="stat-value">${formatHumanDuration(avgMs)}</div>
+            <div class="stat-sub">${formatDaysHrsMins(avgMs)}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Total Elapsed Across Chapters</div>
+            <div class="stat-value">${formatHumanDuration(totalMs)}</div>
+            <div class="stat-sub">${formatDaysHrsMins(totalMs)}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Longest Chapter</div>
+            <div class="stat-value">${formatHumanDuration(longest.finalElapsedMs || 0)}</div>
+            <div class="stat-sub">${escapeHtml(longest.title)}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Shortest Chapter</div>
+            <div class="stat-value">${formatHumanDuration(shortest.finalElapsedMs || 0)}</div>
+            <div class="stat-sub">${escapeHtml(shortest.title)}</div>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <h3>Subject-Wise Time &amp; Pace</h3>
+          ${subjectList.map((s) => `
+            <div class="bar-row">
+              <div class="bar-header">
+                <span><strong>${escapeHtml(s.name)}</strong> (${s.count} chapter${s.count > 1 ? "s" : ""})</span>
+                <span style="font-family:var(--mono);">${formatHumanDuration(s.totalMs)} total · ${formatHumanDuration(s.avgMs)} avg</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${Math.max(4, (s.totalMs / maxSubjectMs) * 100)}%"></div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+
+        <div class="section-box">
+          <h3>Chapter Completion Comparison</h3>
+          ${sortedChapters.map((c) => `
+            <div class="bar-row">
+              <div class="bar-header">
+                <span><strong>${escapeHtml(c.title)}</strong> <span style="color:var(--text-muted);">(${escapeHtml(c.subject)})</span></span>
+                <span style="font-family:var(--mono);">${formatDaysHrsMins(c.finalElapsedMs || 0)}</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${Math.max(4, ((c.finalElapsedMs || 0) / maxChapterMs) * 100)}%"></div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderSubjectTags();
+      updateCounts();
+      updateSubjectFilter();
+      if (currentTab === "active") renderActive();
+      if (currentTab === "history") renderHistory();
+      if (currentTab === "analytics") renderAnalytics();
+    }
+
+    setInterval(() => {
+      if (currentTab !== "active") return;
+      const now = Date.now();
+      document.querySelectorAll("[data-timer-id]").forEach((el) => {
+        const entry = entries.find((item) => item.id === el.dataset.timerId);
+        if (entry && entry.status === "RUNNING") {
+          el.textContent = formatDDHHMMSS(getElapsedMs(entry, now));
+        }
+      });
+    }, 1000);
+
+    renderAll();
+  </script>
+</body>
+</html>
